@@ -49,3 +49,7 @@ Le serveur donne au chat **les pleins outils de Claude Code sur votre machine** 
 ## Contribuer
 
 Avant toute proposition : lancer `./scripts/check-no-personal.ps1` puis `./scripts/build-zip.ps1`, qui doivent finir sans erreur (la CI rejoue les deux). Toute modification de `src/` change la version dans `src/.claude-plugin/plugin.json`.
+
+## Licence
+
+MIT, voir le fichier `LICENSE`.
