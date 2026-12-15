@@ -15,6 +15,14 @@ Ne jamais répondre « je ne peux pas aller voir ce dépôt » : on y va avec ce
 - Pour regarder un dépôt : PowerShell avec `git -C <dépôt> status`, `log`, `branch`, en lecture seule. Ne rien modifier sans demande du pilote.
 - Ce serveur donne les pleins outils de Claude Code sur son PC : agir avec prudence.
 
+## Lire sans faire demander d'approbation
+
+Le serveur n'applique lui-même aucune règle d'autorisation : le seul verrou est la page Autorisations du plug-in dans l'application Claude. Le réglage conseillé laisse passer sans demande ListAgents, Read, Glob et Grep, et fait approuver par le pilote SendMessage, Write, Edit, PowerShell et Bash, à chaque appel.
+
+- **Lire un fichier : Read. Chercher dans des fichiers : Grep.** Ils acceptent les chemins en `~/…` (par exemple `~/.claude/projects`). Ne pas passer par PowerShell pour lire ce que Read ou Grep savent lire : chaque appel PowerShell coûte une approbation au pilote.
+- PowerShell reste nécessaire pour `git`, pour lister un dossier (Read refuse un dossier, et Glob dépasse son délai sur un grand arbre comme `source\repos`), pour calculer une empreinte et pour lancer une session. Grouper ce qui peut l'être dans un seul appel.
+- Si le pilote refuse une approbation, ne pas faire la même chose par un autre outil (par exemple écrire un fichier par PowerShell après un refus de Write) : le refus vaut pour l'action.
+
 ## Comment la communication fonctionne vraiment
 
 - **Il n'y a pas de session orchestratrice.** Le chat parle directement à chaque session Claude Code, par ce serveur. Le serveur est un Claude Code sans terminal et sans conversation : il exécute les outils, il ne converse pas.
@@ -27,21 +35,27 @@ Ne jamais répondre « je ne peux pas aller voir ce dépôt » : on y va avec ce
 
 Chaque session écrit tout dans un journal : `$env:USERPROFILE\.claude\projects\<dossier>\<id>.jsonl`. Le `<dossier>` est le chemin du dépôt où la session a été lancée, avec `:`, `\` et `/` remplacés par `-` (par exemple `c--Users-nom-source-repos-VoxLog`). Une session lancée depuis le dépôt principal y reste, même quand elle travaille dans une copie de travail. Les sessions d'un autre dépôt sont dans un autre dossier.
 
-**Retrouver le journal d'une session précise : par son titre.** Chaque session nommée écrit une ligne `{"type":"custom-title","customTitle":"<nom>",...}`. Le fichier le plus récent n'est pas forcément la bonne session dès qu'il y en a plusieurs dans le même dossier.
+**Retrouver le journal d'une session précise : par son titre, avec Grep.** Chaque session nommée écrit une ligne `{"type":"custom-title","customTitle":"<nom>",...}`. Le fichier le plus récent n'est pas forcément la bonne session dès qu'il y en a plusieurs dans le même dossier.
 
-```powershell
-$racine = Join-Path $env:USERPROFILE '.claude\projects'
-Get-ChildItem $racine -Recurse -Filter *.jsonl |
-  Where-Object { $_.FullName -notmatch '\\subagents\\' } |
-  Where-Object { Select-String -Path $_.FullName -Pattern '"customTitle":"<nom exact>"' -SimpleMatch -Quiet } |
-  Sort-Object LastWriteTime -Descending | Select-Object -First 1
+```json
+Grep { "pattern": "\"customTitle\":\"<nom exact>\"", "path": "~/.claude/projects",
+       "glob": "*.jsonl", "output_mode": "files_with_matches" }
 ```
 
-Pour une session sans titre, chercher une phrase de son premier message de la même façon, ou prendre le fichier modifié le plus récemment du bon dossier, en vérifiant avec `ListAgents` (une session « busy » écrit en continu).
+- Les fichiers sortent du plus récent au plus ancien : prendre le premier qui n'est pas sous un dossier `subagents`.
+- Le motif est une expression régulière : si le nom contient `.`, `(`, `)`, `[` ou `+`, les précéder d'une barre oblique inverse.
+- Pour une session sans titre, chercher de la même façon une phrase de son premier message, ou prendre le fichier modifié le plus récemment du bon dossier, en vérifiant avec `ListAgents` (une session « busy » écrit en continu).
 
-**Lire seulement la fin**, jamais le fichier entier (ces journaux sont très longs), en extrayant le texte des messages de l'assistant :
+**Lire seulement la fin, avec Read**, jamais le fichier entier (ces journaux sont très longs) :
+
+1. `Read` avec `offset: 1, limit: 1` : la réponse donne `totalLines`, le nombre de lignes du fichier (et la première ligne est souvent celle du titre, ce qui confirme le choix).
+2. `Read` avec `offset: totalLines - 19, limit: 20`. Garder les lignes qui contiennent `"role":"assistant"` et un bloc `{"type":"text","text":"…"}` : ce texte est ce que la session a dit. Sa dernière réponse est d'ordinaire dans les toutes dernières lignes.
+3. Si Read répond que le contenu dépasse le nombre de jetons permis, une ligne de la fenêtre est un gros résultat d'outil : réduire la fenêtre (10 lignes, puis 5), et sauter la ligne trop longue (Read ne peut pas lire une ligne seule de plus de 25 000 jetons ; ce n'est jamais un message de la session).
+
+En secours seulement (fenêtres illisibles, ou besoin de remonter loin), le filtre PowerShell ci-dessous, qui coûte une approbation au pilote, extrait directement les derniers messages de l'assistant :
 
 ```powershell
+$fichier = '<chemin rendu par Grep>'
 Get-Content $fichier -Tail 80 | ForEach-Object {
   try { $o = $_ | ConvertFrom-Json
     if ($o.type -eq 'assistant') {
@@ -55,7 +69,7 @@ Get-Content $fichier -Tail 80 | ForEach-Object {
 
 ## Règles de conduite
 
-- **Avant d'envoyer un message à une session : le lire au pilote, et n'envoyer qu'après son accord oral.** Une consigne que le pilote dicte mot pour mot peut partir sans relecture : le lui dire ensuite.
+- **Avant d'envoyer un message à une session : le lire au pilote, et n'envoyer qu'après son accord oral.** Une consigne que le pilote dicte mot pour mot peut partir sans relecture : le lui dire ensuite. Si SendMessage est réglé en approbation requise, l'application demande en plus au pilote de valider l'envoi : c'est le verrou technique de cette règle.
 - Messages courts : la décision et la demande. Ne pas répéter ce que le CLAUDE.md et les skills du dépôt cadrent déjà.
 - Nommer la session visée dans le message.
 
@@ -72,6 +86,8 @@ On peut lancer une session à la demande, avec cette méthode. Elle ne dépend d
    - `<claude.exe>` vient de `Get-Command claude` (souvent `$env:USERPROFILE\.local\bin\claude.exe`).
    - L'amorce est toujours la même phrase, sans apostrophe ni accent, avec chaque `;` écrit `\;` : « Ton prompt est le fichier <chemin avec barres obliques>, somme SHA-256 <empreinte> : dans un seul appel PowerShell, ne sors son contenu que si sa somme SHA-256 (Get-FileHash) vaut celle-ci ; si elle ne correspond pas, stoppe et dis-le ; sinon, suis-le en entier. »
 6. Vérifier avec `ListAgents` que la session apparaît sous son nom. Ne jamais arrêter une session lancée : elle appartient au pilote.
+
+Avec le réglage d'autorisations conseillé, la méthode demande trois approbations au pilote : Write pour le prompt, un appel PowerShell pour `Get-Command claude` et la première empreinte, un appel PowerShell pour le lancement. Ces approbations s'ajoutent à l'accord oral de l'étape 2 ; elles ne le remplacent pas.
 
 ## Le rappel qui réveille le chat
 

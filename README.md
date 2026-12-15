@@ -2,7 +2,7 @@
 
 Plug-in qui permet à une conversation Claude (chat ou application de bureau) de **voir et piloter les sessions Claude Code ouvertes sur votre PC**.
 
-Sans lui, le chat ne sait pas ce qui se passe sur votre machine : il répond « je ne connais pas ce dépôt » ou « je ne suis pas connecté ». Avec lui, il peut lister vos sessions Claude Code, leur écrire, lire ce qu'elles ont dit et lancer une nouvelle session, le tout après votre accord.
+Sans lui, le chat ne sait pas ce qui se passe sur votre machine : il répond « je ne connais pas ce dépôt » ou « je ne suis pas connecté ». Avec lui, il peut lister vos sessions Claude Code, leur écrire, lire ce qu'elles ont dit et lancer une nouvelle session ; écritures, commandes et messages attendent votre approbation si vous réglez les autorisations comme conseillé (voir « Autorisations »).
 
 ## Ce que fait le plug-in
 
@@ -25,7 +25,29 @@ Il apporte trois skills au chat :
 
 ## Sécurité : à lire avant d'installer
 
-Le serveur donne au chat **les pleins outils de Claude Code sur votre machine** (il tourne en `--permission-mode auto`). Concrètement, le chat peut lire, écrire et exécuter des commandes là où Claude Code le peut. Les skills imposent de lire chaque message à la personne qui pilote et de n'envoyer qu'après son accord, mais c'est une règle de conduite, pas un verrou technique. N'installez ce plug-in que sur une machine et un compte où vous acceptez cela. Le mode de permission se règle dans `src/.mcp.json`.
+Le serveur donne au chat **les pleins outils de Claude Code sur votre machine**. Concrètement, le chat peut lire, écrire et exécuter des commandes là où votre compte le peut.
+
+**Le serveur lui-même n'applique aucune règle d'autorisation.** Testé avec Claude Code 2.1.347 : `claude mcp serve` exécute Write, PowerShell et Bash quels que soient le mode de permission (`auto`, `default`, `dontAsk`), les options `--allowedTools` et `--disallowedTools`, l'option `--settings` (règles `deny` ou `ask`) et un fichier `.claude/settings.json` dans son dossier ; la liste des outils qu'il annonce ne change pas non plus. Le `--permission-mode auto` de `src/.mcp.json` ne verrouille donc rien, et un autre réglage à cet endroit ne verrouillerait rien non plus.
+
+**Le seul verrou technique est côté application** : la page Autorisations du plug-in (partie suivante). Avec le réglage conseillé, toute écriture, toute commande et tout message à une session attend votre approbation. Les skills imposent en plus de vous lire chaque message avant envoi ; sans ce réglage, cette relecture reste une règle de conduite. N'installez ce plug-in que sur une machine et un compte où vous acceptez cela, et ne branchez pas `claude mcp serve` à un autre client qui n'aurait pas de tel réglage.
+
+## Autorisations
+
+Dans l'application Claude, la page Autorisations du plug-in règle chaque outil du serveur. Réglage conseillé :
+
+| Outils | Réglage | Pourquoi |
+|---|---|---|
+| `ListAgents`, `Read`, `Glob`, `Grep` | Toujours autoriser | Lecture seule : lister les sessions, lire un fichier, chercher dans des fichiers. Les skills lisent les journaux de session avec Read et Grep pour ne pas vous solliciter. |
+| `SendMessage` | Approbation requise | Écrit à une session, qui agira. Vous voyez le message avant qu'il parte. |
+| `Write`, `Edit` | Approbation requise | Modifient des fichiers. |
+| `PowerShell`, `Bash` | Approbation requise, à chaque appel : ne jamais répondre « toujours autoriser » | Exécutent n'importe quelle commande. |
+| Tous les autres (`Agent`, `Workflow`, `NotebookEdit`, `RemoteTrigger`, `CronCreate`, `WebFetch`…) | Approbation requise, ou bloqué | Les skills ne s'en servent pas. |
+
+Limites à connaître :
+
+- **PowerShell sert à la fois à lire et à agir.** Une même approbation couvre `git status` et `Remove-Item` : on ne peut pas laisser passer les seules lectures. Les skills passent donc par Read et Grep dès que c'est possible ; il reste des lectures qui demandent PowerShell, donc une approbation : `git status` ou `git log`, lister un dossier (Read refuse un dossier, et Glob dépasse son délai sur un grand arbre comme `source\repos`). Lire la commande avant d'approuver.
+- **« Toujours autoriser » la lecture veut dire tout lire** : Read et Grep ouvrent sans demander tout fichier lisible par votre compte, y compris des secrets (`.env`, clés). Si c'est trop, régler aussi Read et Grep en approbation requise : les skills marchent toujours, avec plus d'approbations.
+- Lancer une session depuis le chat coûte trois approbations (Write pour le prompt, deux appels PowerShell). C'est voulu : c'est une action.
 
 ## Prérequis
 
