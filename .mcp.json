@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "claude-code": {
+      "command": "claude",
+      "args": ["--permission-mode", "auto", "mcp", "serve"]
+    }
+  }
+}

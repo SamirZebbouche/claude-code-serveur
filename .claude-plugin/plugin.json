@@ -1,0 +1,5 @@
+{
+  "name": "claude-code-serveur",
+  "version": "0.5.0",
+  "description": "Branche Claude Code comme serveur MCP local (claude mcp serve) pour le piloter depuis le chat, avec trois skills : se connecter (connect), piloter les sessions et recadrer une session qui s'étale."
+}
