@@ -7,20 +7,25 @@ description: "Utiliser quand le pilote demande de regarder un dépôt ou un doss
 
 ## Ce qui existe
 
-Le plug-in `claude-code-serveur` lance `claude mcp serve` sur le PC du pilote (la personne qui conduit cette conversation). Ses outils portent le préfixe `mcp__remote-devices__plugin_claude-code-serveur_claude-code__` (PowerShell, Read, Write, Edit, Glob, Grep, ListAgents, SendMessage, etc.). Ils sont parfois différés : les charger avec ToolSearch avant de les appeler.
+Le plug-in `claude-code-serveur` lance deux serveurs sur le PC du pilote (la personne qui conduit cette conversation). Leurs outils sont parfois différés : les charger avec ToolSearch avant de les appeler.
+
+- `claude mcp serve` : outils au préfixe `mcp__remote-devices__plugin_claude-code-serveur_claude-code__` (PowerShell, Read, Write, Edit, Glob, Grep, ListAgents, SendMessage, etc.).
+- `mcp-server-git`, le serveur MCP Git officiel : outils au préfixe `mcp__remote-devices__plugin_claude-code-serveur_git__`. Lecture : `git_status`, `git_log`, `git_diff`, `git_diff_unstaged`, `git_diff_staged`, `git_show`, `git_branch`, `git_remote`. Écriture : `git_add`, `git_commit`, `git_reset`, `git_checkout`, `git_create_branch`, `git_merge`. Si ToolSearch ne les trouve pas sous ce préfixe, chercher avec le mot-clé `git_status`.
 
 Ne jamais répondre « je ne peux pas aller voir ce dépôt » : on y va avec ces outils.
 
-- Les dépôts sont d'ordinaire dans `$env:USERPROFILE\source\repos` (le vérifier avec `Get-ChildItem`). Chaque session parallèle a sa copie de travail à côté : `<Dépôt>-<sujet>`.
-- Pour regarder un dépôt : PowerShell avec `git -C <dépôt> status`, `log`, `branch`, en lecture seule. Ne rien modifier sans demande du pilote.
-- Ce serveur donne les pleins outils de Claude Code sur son PC : agir avec prudence.
+- Les dépôts sont d'ordinaire dans `<profil>\source\repos`. Chaque session parallèle a sa copie de travail à côté : `<Dépôt>-<sujet>`.
+- **Pour regarder un dépôt : les outils de lecture du serveur Git**, jamais `git` par PowerShell. Chacun prend `repo_path`, le chemin **absolu** du dépôt (par exemple `C:\Users\<nom>\source\repos\<Dépôt>`) : le serveur Git ne comprend pas `~`. Exemples : `git_status { "repo_path": "<chemin>" }`, `git_log { "repo_path": "<chemin>", "max_count": 5 }`, `git_diff { "repo_path": "<chemin>", "target": "HEAD~1" }`.
+- **Trouver `<profil>` sans approbation** : un `Grep` sur `~/.claude/projects` (par exemple celui qui retrouve le journal d'une session, section « Lire ce que dit une session ») rend des chemins absolus ; `<profil>` est la partie avant `\.claude\`. Pour connaître la liste exacte des dépôts, un appel PowerShell `Get-ChildItem $env:USERPROFILE\source\repos` (une approbation).
+- Ne jamais appeler un outil d'écriture Git sans demande du pilote.
+- Ces serveurs donnent les pleins outils de Claude Code sur son PC : agir avec prudence.
 
 ## Lire sans faire demander d'approbation
 
-Le serveur n'applique lui-même aucune règle d'autorisation : le seul verrou est la page Autorisations du plug-in dans l'application Claude. Le réglage conseillé laisse passer sans demande ListAgents, Read, Glob et Grep, et fait approuver par le pilote SendMessage, Write, Edit, PowerShell et Bash, à chaque appel.
+Les serveurs n'appliquent eux-mêmes aucune règle d'autorisation : le seul verrou est la page Autorisations du plug-in dans l'application Claude. Le réglage conseillé laisse passer sans demande ListAgents, Read, Glob, Grep et les outils de lecture Git ; il fait approuver par le pilote SendMessage, Write, Edit et les outils d'écriture Git, et demander à chaque fois PowerShell et Bash.
 
-- **Lire un fichier : Read. Chercher dans des fichiers : Grep.** Ils acceptent les chemins en `~/…` (par exemple `~/.claude/projects`). Ne pas passer par PowerShell pour lire ce que Read ou Grep savent lire : chaque appel PowerShell coûte une approbation au pilote.
-- PowerShell reste nécessaire pour `git`, pour lister un dossier (Read refuse un dossier, et Glob dépasse son délai sur un grand arbre comme `source\repos`), pour calculer une empreinte et pour lancer une session. Grouper ce qui peut l'être dans un seul appel.
+- **Lire un fichier : Read. Chercher dans des fichiers : Grep. Lire l'état d'un dépôt : les outils de lecture Git.** Read et Grep acceptent les chemins en `~/…` (par exemple `~/.claude/projects`) ; les outils Git veulent un chemin absolu. Ne pas passer par PowerShell pour lire ce que ces outils savent lire : chaque appel PowerShell coûte une approbation au pilote.
+- PowerShell reste nécessaire pour lister un dossier (Read refuse un dossier, et Glob dépasse son délai sur un grand arbre comme `source\repos`), pour calculer une empreinte et pour lancer une session. Grouper ce qui peut l'être dans un seul appel.
 - Si le pilote refuse une approbation, ne pas faire la même chose par un autre outil (par exemple écrire un fichier par PowerShell après un refus de Write) : le refus vaut pour l'action.
 
 ## Comment la communication fonctionne vraiment

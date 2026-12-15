@@ -2,7 +2,11 @@
   "mcpServers": {
     "claude-code": {
       "command": "claude",
-      "args": ["--permission-mode", "auto", "mcp", "serve"]
+      "args": ["mcp", "serve"]
+    },
+    "git": {
+      "command": "uvx",
+      "args": ["mcp-server-git==2026.12.11"]
     }
   }
 }

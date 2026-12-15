@@ -6,13 +6,16 @@ Sans lui, le chat ne sait pas ce qui se passe sur votre machine : il répond « 
 
 ## Ce que fait le plug-in
 
-Il déclare un serveur MCP local (`claude mcp serve`, voir `src/.mcp.json`). Ce serveur est un Claude Code sans terminal ni conversation : il exécute les outils que le chat lui demande (shell PowerShell, lecture et écriture de fichiers, liste des sessions, envoi de message à une session).
+Il déclare deux serveurs MCP locaux (voir `src/.mcp.json`) :
+
+- `claude mcp serve` : un Claude Code sans terminal ni conversation, qui exécute les outils que le chat lui demande (shell PowerShell, lecture et écriture de fichiers, liste des sessions, envoi de message à une session) ;
+- `mcp-server-git`, le serveur MCP Git officiel, lancé par `uvx` dans une version fixée : le chat lit l'état des dépôts (`git_status`, `git_log`, `git_diff`…) sans passer par le shell.
 
 Il apporte trois skills au chat :
 
 | Skill | Rôle |
 |---|---|
-| `connect` | Branche le serveur et prouve qu'il répond (liste des sessions ouvertes), au lieu de répondre « je ne suis pas connecté ». |
+| `connect` | Branche les serveurs et prouve qu'ils répondent (liste des sessions ouvertes), au lieu de répondre « je ne suis pas connecté ». |
 | `piloter-sessions-claude-code` | La méthode : regarder un dépôt, écrire à une session, lire son journal JSONL, lancer une session, se faire réveiller par une session. |
 | `recadrer-session-qui-setale` | Recadrer une session qui rend de longs comptes rendus quand aucune décision n'est à prendre. |
 
@@ -25,33 +28,39 @@ Il apporte trois skills au chat :
 
 ## Sécurité : à lire avant d'installer
 
-Le serveur donne au chat **les pleins outils de Claude Code sur votre machine**. Concrètement, le chat peut lire, écrire et exécuter des commandes là où votre compte le peut.
+Les serveurs donnent au chat **les pleins outils de Claude Code sur votre machine**, et Git sur tous vos dépôts. Concrètement, le chat peut lire, écrire et exécuter des commandes là où votre compte le peut.
 
-**Le serveur lui-même n'applique aucune règle d'autorisation.** Testé avec Claude Code 2.1.347 : `claude mcp serve` exécute Write, PowerShell et Bash quels que soient le mode de permission (`auto`, `default`, `dontAsk`), les options `--allowedTools` et `--disallowedTools`, l'option `--settings` (règles `deny` ou `ask`) et un fichier `.claude/settings.json` dans son dossier ; la liste des outils qu'il annonce ne change pas non plus. Le `--permission-mode auto` de `src/.mcp.json` ne verrouille donc rien, et un autre réglage à cet endroit ne verrouillerait rien non plus.
+**Les serveurs eux-mêmes n'appliquent aucune règle d'autorisation.** Testé avec Claude Code 2.1.347 : `claude mcp serve` exécute Write, PowerShell et Bash quels que soient le mode de permission (`auto`, `default`, `dontAsk`), les options `--allowedTools` et `--disallowedTools`, l'option `--settings` (règles `deny` ou `ask`) et un fichier `.claude/settings.json` dans son dossier ; la liste des outils qu'il annonce ne change pas non plus. `src/.mcp.json` ne porte donc aucun mode de permission : il ne verrouillerait rien. `mcp-server-git` est lancé sans `--repository`, pour couvrir tous les dépôts : il accepte n'importe quel chemin de dépôt.
 
-**Le seul verrou technique est côté application** : la page Autorisations du plug-in (partie suivante). Avec le réglage conseillé, toute écriture, toute commande et tout message à une session attend votre approbation. Les skills imposent en plus de vous lire chaque message avant envoi ; sans ce réglage, cette relecture reste une règle de conduite. N'installez ce plug-in que sur une machine et un compte où vous acceptez cela, et ne branchez pas `claude mcp serve` à un autre client qui n'aurait pas de tel réglage.
+**Le seul verrou technique est côté application** : la page Autorisations du plug-in (partie suivante). Avec le réglage conseillé, toute écriture, toute commande et tout message à une session attend votre approbation. Les skills imposent en plus de vous lire chaque message avant envoi ; sans ce réglage, cette relecture reste une règle de conduite. N'installez ce plug-in que sur une machine et un compte où vous acceptez cela, et ne branchez pas ces serveurs à un autre client qui n'aurait pas de tel réglage.
+
+**Version de `mcp-server-git`** : elle est fixée dans `src/.mcp.json` (`mcp-server-git==2026.12.11`), pour ne pas prendre sans contrôle une nouvelle version téléchargée depuis PyPI. Des failles de ce serveur (traversée de chemin, injection d'options) ont été corrigées dans des versions antérieures ; vérifié sur celle-ci : `git_diff` refuse une cible qui commence par `-`. Changer de version est une modification de `src/`, donc une nouvelle version du plug-in.
 
 ## Autorisations
 
-Dans l'application Claude, la page Autorisations du plug-in règle chaque outil du serveur. Réglage conseillé :
+Dans l'application Claude, la page Autorisations du plug-in règle chaque outil des deux serveurs. Réglage conseillé :
 
 | Outils | Réglage | Pourquoi |
 |---|---|---|
 | `ListAgents`, `Read`, `Glob`, `Grep` | Toujours autoriser | Lecture seule : lister les sessions, lire un fichier, chercher dans des fichiers. Les skills lisent les journaux de session avec Read et Grep pour ne pas vous solliciter. |
+| Git, lecture : `git_status`, `git_log`, `git_diff`, `git_diff_unstaged`, `git_diff_staged`, `git_show`, `git_branch`, `git_remote` | Toujours autoriser | Lecture seule (le serveur les annonce comme telles). Les skills regardent les dépôts avec eux plutôt qu'avec `git` par PowerShell. |
 | `SendMessage` | Approbation requise | Écrit à une session, qui agira. Vous voyez le message avant qu'il parte. |
 | `Write`, `Edit` | Approbation requise | Modifient des fichiers. |
-| `PowerShell`, `Bash` | Approbation requise, à chaque appel : ne jamais répondre « toujours autoriser » | Exécutent n'importe quelle commande. |
+| Git, écriture : `git_add`, `git_commit`, `git_reset`, `git_checkout`, `git_create_branch`, `git_merge` | Approbation requise | Modifient un dépôt (`git_reset`, `git_checkout` et `git_merge` peuvent écraser du travail). |
+| `PowerShell`, `Bash` | Toujours demander : ne jamais répondre « toujours autoriser » | Exécutent n'importe quelle commande. |
 | Tous les autres (`Agent`, `Workflow`, `NotebookEdit`, `RemoteTrigger`, `CronCreate`, `WebFetch`…) | Approbation requise, ou bloqué | Les skills ne s'en servent pas. |
 
 Limites à connaître :
 
-- **PowerShell sert à la fois à lire et à agir.** Une même approbation couvre `git status` et `Remove-Item` : on ne peut pas laisser passer les seules lectures. Les skills passent donc par Read et Grep dès que c'est possible ; il reste des lectures qui demandent PowerShell, donc une approbation : `git status` ou `git log`, lister un dossier (Read refuse un dossier, et Glob dépasse son délai sur un grand arbre comme `source\repos`). Lire la commande avant d'approuver.
-- **« Toujours autoriser » la lecture veut dire tout lire** : Read et Grep ouvrent sans demander tout fichier lisible par votre compte, y compris des secrets (`.env`, clés). Si c'est trop, régler aussi Read et Grep en approbation requise : les skills marchent toujours, avec plus d'approbations.
+- **PowerShell sert à la fois à lire et à agir.** Une même approbation couvre `Get-ChildItem` et `Remove-Item` : on ne peut pas laisser passer les seules lectures. Les skills passent donc par Read, Grep et les outils de lecture Git dès que c'est possible ; il reste une lecture qui demande PowerShell, donc une approbation : lister un dossier (Read refuse un dossier, et Glob dépasse son délai sur un grand arbre comme `source\repos`). Lire la commande avant d'approuver.
+- **« Toujours autoriser » la lecture veut dire tout lire** : Read et Grep ouvrent sans demander tout fichier lisible par votre compte, y compris des secrets (`.env`, clés) ; `git_show` et `git_diff` lisent tout l'historique d'un dépôt. Si c'est trop, régler aussi ces outils en approbation requise : les skills marchent toujours, avec plus d'approbations.
 - Lancer une session depuis le chat coûte trois approbations (Write pour le prompt, deux appels PowerShell). C'est voulu : c'est une action.
 
 ## Prérequis
 
 - Claude Code installé, la commande `claude` disponible dans le PATH.
+- `uv` installé, la commande `uvx` disponible dans le PATH (pour lancer `mcp-server-git` ; le premier lancement le télécharge depuis PyPI).
+- Git installé.
 - Une application Claude qui accepte les plug-ins avec serveurs MCP locaux.
 - Windows pour les exemples des skills (PowerShell, terminal Windows). Le serveur lui-même ne dépend pas du système, mais les commandes données aux skills sont écrites pour PowerShell.
 
