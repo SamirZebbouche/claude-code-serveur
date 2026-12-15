@@ -1,0 +1,16 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aucune donnee personnelle
+        shell: pwsh
+        run: ./scripts/check-no-personal.ps1
+      - name: Le zip se fabrique
+        shell: pwsh
+        run: ./scripts/build-zip.ps1
