@@ -34,7 +34,14 @@ Les serveurs donnent au chat **les pleins outils de Claude Code sur votre machin
 
 **Le seul verrou technique est côté application** : la page Autorisations du plug-in (partie suivante). Avec le réglage conseillé, toute écriture, toute commande et tout message à une session attend votre approbation. Les skills imposent en plus de vous lire chaque message avant envoi ; sans ce réglage, cette relecture reste une règle de conduite. N'installez ce plug-in que sur une machine et un compte où vous acceptez cela, et ne branchez pas ces serveurs à un autre client qui n'aurait pas de tel réglage.
 
-**Version de `mcp-server-git`** : elle est fixée dans `src/.mcp.json` (`mcp-server-git==2026.12.11`), pour ne pas prendre sans contrôle une nouvelle version téléchargée depuis PyPI. Des failles de ce serveur (traversée de chemin, injection d'options) ont été corrigées dans des versions antérieures ; vérifié sur celle-ci : `git_diff` refuse une cible qui commence par `-`. Changer de version est une modification de `src/`, donc une nouvelle version du plug-in.
+**Version de `mcp-server-git`** : elle est fixée dans `src/.mcp.json` (`mcp-server-git==2026.12.11`), pour ne pas prendre sans contrôle une nouvelle version téléchargée depuis PyPI. Failles connues de ce serveur, toutes corrigées avant la version fixée :
+
+- CVE-2025-68143 : traversée de chemin dans `git_init`, corrigée en 2025.9.25 ; l'outil a été retiré depuis.
+- CVE-2025-68144 : injection d'arguments dans `git_diff` et `git_checkout`, corrigée en 2025.12.18.
+- CVE-2025-68145 : traversée de chemin malgré `--repository`, corrigée en 2025.12.18.
+- CVE-2026-27735 : traversée de chemin dans `git_add`, corrigée en 2026.1.14.
+
+La version fixée, 2026.12.11, est postérieure à tous ces correctifs. Vérifié sur celle-ci : `git_diff` refuse une cible qui commence par `-`. Changer de version est une modification de `src/`, donc une nouvelle version du plug-in.
 
 ## Autorisations
 
