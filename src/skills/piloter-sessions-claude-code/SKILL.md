@@ -74,10 +74,11 @@ Get-Content $fichier -Tail 80 | ForEach-Object {
 
 **Une session qui croit que le chat n'a pas lu sa réponse.** Si le journal montre que la session a répondu au chat par message (SendMessage), ou qu'elle écrit que « la session émettrice n'a pas lu » ou « a mis en attente » sa réponse, lui écrire, par SendMessage et au nom du chat :
 
-> Tes réponses par message n'arrivent jamais au chat : elles partent vers le serveur, qui n'a pas de conversation. Il n'y a rien à faire approuver de ce côté. Pour faire un retour, déclenche le rappel prévu dans ton prompt avec RemoteTrigger (action run, ce trigger_id), sans texte ; ta dernière réponse doit tout dire, le chat lira la fin de ton journal.
+> Tes réponses par message n'arrivent jamais au chat : elles partent vers le serveur, qui n'a pas de conversation. Ta réponse par message restée en attente n'a donc rien à faire approuver de ce côté. Tu peux toujours poser des questions ou attendre une décision : écris-les dans ta dernière réponse, le chat lira la fin de ton journal. Puis déclenche le rappel prévu dans ton prompt avec RemoteTrigger (action run, ce trigger_id), sans texte.
 
 - C'est une conduite décidée par le pilote, avec ce texte : elle peut partir sans relecture orale, mais le dire ensuite au pilote. Si SendMessage est réglé en approbation requise, l'application demande quand même de valider l'envoi.
-- Mettre le vrai `trigger_id` dans le message (section « Le rappel qui réveille le chat »). Si aucun rappel n'a été prévu pour cette session, remplacer la dernière phrase par : « Aucun rappel n'est prévu : écris tout dans ta dernière réponse, le pilote fera lire ton journal. »
+- Mettre le vrai `trigger_id` dans le message (section « Le rappel qui réveille le chat »). Si aucun rappel n'a été prévu pour cette session, remplacer la dernière phrase par : « Aucun rappel n'est prévu : le pilote fera lire ton journal. »
+- « Rien à faire approuver » ne vise que la réponse par message restée en attente : la session garde le droit de poser des questions et d'attendre une décision, par sa dernière réponse.
 
 ## Règles de conduite
 

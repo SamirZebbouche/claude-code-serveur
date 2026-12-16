@@ -61,7 +61,7 @@ Aucune session ne répond au chat : tout message envoyé est asynchrone et sa r�
 - Lire seulement la fin du fichier avec `Read` : une ligne d'abord pour connaître `totalLines`, puis les 20 dernières lignes, et en extraire les messages de l'assistant (blocs `"type":"text"`).
 - Passer par Read et Grep plutôt que par PowerShell : ce sont des lectures, qui ne demandent pas d'approbation au pilote.
 - Rendre au pilote un condensé de quelques phrases ; le détail seulement s'il le demande.
-- Si le journal montre que la session a répondu au chat par message, ou qu'elle croit que « la session émettrice n'a pas lu » ou « a mis en attente » sa réponse : lui écrire que ses réponses n'arrivent jamais au chat, qu'il n'y a rien à faire approuver, et que le retour se fait en déclenchant le rappel prévu (RemoteTrigger, action run, sans texte). C'est une décision du pilote ; le texte exact est dans la skill `piloter-sessions-claude-code`.
+- Si le journal montre que la session a répondu au chat par message, ou qu'elle croit que « la session émettrice n'a pas lu » ou « a mis en attente » sa réponse : lui écrire que ses réponses n'arrivent jamais au chat, que sa réponse par message restée en attente n'a rien à faire approuver, qu'elle peut toujours poser ses questions ou attendre une décision en les écrivant dans sa dernière réponse, et qu'elle fait son retour en déclenchant ensuite le rappel prévu (RemoteTrigger, action run, sans texte). C'est une décision du pilote ; le texte exact est dans la skill `piloter-sessions-claude-code`.
 
 Les appels exacts, le message à envoyer à une session qui croit ne pas avoir été lue, et le filtre PowerShell de secours, sont dans la skill `piloter-sessions-claude-code`, section « Lire ce que dit une session ».
 
