@@ -1,5 +1,5 @@
 {
   "name": "claude-code-serveur",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Branche Claude Code (claude mcp serve) et le serveur MCP Git officiel (mcp-server-git) comme serveurs MCP locaux pour piloter le PC depuis le chat, avec trois skills : se connecter (connect), piloter les sessions et recadrer une session qui s'étale."
 }

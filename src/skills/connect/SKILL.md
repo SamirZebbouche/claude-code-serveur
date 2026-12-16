@@ -1,6 +1,6 @@
 ---
 name: connect
-description: "Commande /connect : utiliser dès que le pilote écrit ou dit « connect », « connecte-toi au serveur Claude », ou chaque fois que Claude croit ne pas avoir accès au PC, aux dépôts ou aux sessions Claude Code (« je ne suis pas connecté », « je ne connais pas ce dépôt »). Elle prend en option le nom d'un projet (« connect <projet> »), charge les outils du plug-in claude-code-serveur, prouve la connexion, puis vérifie que les règles du dépôt choisi laissent ses sessions agir sur un message du chat."
+description: "Commande /connect : utiliser dès que le pilote écrit ou dit « connect », « connecte-toi au serveur Claude », ou chaque fois que Claude croit ne pas avoir accès au PC, aux dépôts ou aux sessions Claude Code (« je ne suis pas connecté », « je ne connais pas ce dépôt »). Elle prend en option le nom d'un projet, écrit après « connect », charge les outils du plug-in claude-code-serveur, prouve la connexion, puis vérifie que les règles du dépôt choisi laissent ses sessions agir sur un message du chat."
 ---
 
 # Connect : se connecter au serveur Claude Code du PC

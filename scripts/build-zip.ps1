@@ -3,6 +3,13 @@ $ErrorActionPreference = 'Stop'
 $depot = Split-Path -Parent $PSScriptRoot
 $racine = Join-Path $depot 'src'
 $version = (Get-Content (Join-Path $racine '.claude-plugin/plugin.json') -Raw | ConvertFrom-Json).version
+# L'application refuse un plug-in dont une description de skill contient < ou > (lus comme des balises XML).
+$fautifs = Get-ChildItem (Join-Path $racine 'skills') -Recurse -Filter SKILL.md |
+  Select-String -Pattern '^description:.*[<>]'
+if ($fautifs) {
+  $fautifs | ForEach-Object { Write-Output "ERREUR : $($_.Path):$($_.LineNumber) : la description contient < ou >." }
+  throw 'Description de skill refusée par l''application : retirer les < et >.'
+}
 $dist = Join-Path $depot 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 $zip = Join-Path $dist "claude-code-serveur-$version.zip"
