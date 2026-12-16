@@ -15,7 +15,7 @@ Il apporte trois skills au chat :
 
 | Skill | Rôle |
 |---|---|
-| `connect` | Branche les serveurs et prouve qu'ils répondent (liste des sessions ouvertes), au lieu de répondre « je ne suis pas connecté ». |
+| `connect` | Branche les serveurs et prouve qu'ils répondent (liste des sessions ouvertes), au lieu de répondre « je ne suis pas connecté ». Prend en option le nom d'un projet ; sans nom, propose les dépôts des sessions ouvertes. Lit ensuite les règles du dépôt choisi (Claude Code, `AGENTS.md`, Cursor, Copilot…, et la mémoire de Claude Code) et signale celle qui empêcherait ses sessions d'agir sur un message du chat. |
 | `piloter-sessions-claude-code` | La méthode : regarder un dépôt, écrire à une session, lire son journal JSONL, lancer une session, se faire réveiller par une session. |
 | `recadrer-session-qui-setale` | Recadrer une session qui rend de longs comptes rendus quand aucune décision n'est à prendre. |
 
