@@ -41,7 +41,7 @@ Les serveurs donnent au chat **les pleins outils de Claude Code sur votre machin
 - CVE-2025-68145 : traversée de chemin malgré `--repository`, corrigée en 2025.12.18.
 - CVE-2026-27735 : traversée de chemin dans `git_add`, corrigée en 2026.1.14.
 
-La version fixée, 2026.12.11, est postérieure à tous ces correctifs. Vérifié sur celle-ci : `git_diff` refuse une cible qui commence par `-`. Changer de version est une modification de [`src/`](src/), donc une nouvelle version du plug-in.
+La version fixée, 2026.12.11, est postérieure à tous ces correctifs. Vérifié sur celle-ci : `git_diff` refuse une cible qui commence par `-`. Changer de version est une modification de [`src/`](src/), donc une nouvelle version du plug-in, publiée sous un nouveau tag `v*`.
 
 ## Autorisations
 
@@ -88,25 +88,27 @@ Limites à connaître :
 
 ## Installation
 
-1. Télécharger le dernier zip : [claude-code-serveur.zip](https://github.com/SamirZebbouche/claude-code-serveur/releases/latest/download/claude-code-serveur.zip). Rien à construire : la CI le publie dans une release GitHub à chaque changement de version sur `main`, après le contrôle des données personnelles.
+1. Télécharger le dernier zip : [claude-code-serveur.zip](https://github.com/SamirZebbouche/claude-code-serveur/releases/latest/download/claude-code-serveur.zip). Rien à construire : la CI le publie dans une release GitHub pour chaque tag de version `v*`, après le contrôle des données personnelles. Le zip contient le fichier [LICENSE](LICENSE).
 2. Importer ce zip comme plug-in dans votre application Claude.
 3. Régler les autorisations du plug-in (partie « Autorisations »).
 4. Dans une conversation, écrire `connect` : le chat charge les outils et liste vos sessions ouvertes.
 
-Pour les contributeurs, fabriquer le zip en local depuis une copie du dépôt : `./scripts/build-zip.ps1` (produit `dist/claude-code-serveur-<version>.zip`), puis l'importer de la même façon.
+Pour les contributeurs, fabriquer le zip en local depuis une copie du dépôt : `./scripts/build-zip.ps1` (produit `dist/claude-code-serveur-<version>.zip`, avec la version du dernier tag `v*` ; `-Version X.Y.Z` en impose une autre pour un essai), puis l'importer de la même façon.
 
 ## Structure du dépôt
 
 - [`src/`](src/) : le plug-in (c'est son contenu qui est zippé) : [`.mcp.json`](src/.mcp.json), [`.claude-plugin/plugin.json`](src/.claude-plugin/plugin.json), [`skills/`](src/skills/).
-- [`scripts/build-zip.ps1`](scripts/build-zip.ps1) : fabrique le zip.
+- [`scripts/build-zip.ps1`](scripts/build-zip.ps1) : fabrique le zip (le contenu de `src/` et le fichier `LICENSE`, avec la version injectée dans `plugin.json`).
 - [`scripts/check-no-personal.ps1`](scripts/check-no-personal.ps1) : vérifie qu'aucune donnée personnelle (chemin de profil, e-mail, jeton, adresse IP, mots d'une liste locale) n'est suivie par git. Lancé par la CI.
 - [`CLAUDE.md`](CLAUDE.md) : règles de travail sur ce dépôt.
 
 ## Contribuer
 
-Avant toute proposition : lancer `./scripts/check-no-personal.ps1` puis `./scripts/build-zip.ps1`, qui doivent finir sans erreur (la CI rejoue les deux). Toute modification de [`src/`](src/) change la version dans [`src/.claude-plugin/plugin.json`](src/.claude-plugin/plugin.json).
+Avant toute proposition : lancer `./scripts/check-no-personal.ps1` puis `./scripts/build-zip.ps1`, qui doivent finir sans erreur (la CI rejoue les deux).
 
-`main` est protégée : tout passe par une pull request, fusionnée en « squash and merge », avec la vérification `verifier` au vert. Après chaque push sur `main`, la CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), job `publier`) relance le contrôle des données personnelles, puis crée la release `v<version>` avec le zip en asset `claude-code-serveur.zip` (et `claude-code-serveur-<version>.zip`). Si la release de cette version existe déjà, elle ne publie rien : pour publier un nouveau zip, changer la version.
+**Version** : elle ne s'écrit pas dans [`src/.claude-plugin/plugin.json`](src/.claude-plugin/plugin.json), qui déclare seulement la licence (`MIT`) et l'adresse du dépôt. Elle vient du dernier tag `v*` (ordre des versions), que le script de fabrication injecte dans le `plugin.json` du zip. Une version se publie en posant et poussant un tag, ce qui reste l'acte du pilote : `git tag v<version> <commit>` puis `git push origin v<version>`.
+
+`main` est protégée : tout passe par une pull request, fusionnée en « squash and merge », avec la vérification `verifier` au vert. Après chaque push d'un tag `v*` ou sur `main`, la CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), job `publier`) prend le tag poussé, sinon le dernier tag `v*`. Si sa release existe déjà, elle ne publie rien, et signale par un avertissement que `src/` a changé depuis ce tag. Sinon elle se place sur le tag, relance le contrôle des données personnelles, puis crée la release du tag avec le zip en asset `claude-code-serveur.zip` (et `claude-code-serveur-<version>.zip`). Le zip est fabriqué depuis le contenu du tag : avec le « squash and merge », un tag posé sur un commit de la branche avant la fusion publie bien ce commit.
 
 ## Licence
 
