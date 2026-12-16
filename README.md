@@ -6,7 +6,7 @@ Sans lui, le chat ne sait pas ce qui se passe sur votre machine : il répond « 
 
 ## Ce que fait le plug-in
 
-Il déclare deux serveurs MCP locaux (voir `src/.mcp.json`) :
+Il déclare deux serveurs MCP locaux (voir [`src/.mcp.json`](src/.mcp.json)) :
 
 - `claude mcp serve` : un Claude Code sans terminal ni conversation, qui exécute les outils que le chat lui demande (shell PowerShell, lecture et écriture de fichiers, liste des sessions, envoi de message à une session) ;
 - `mcp-server-git`, le serveur MCP Git officiel, lancé par `uvx` dans une version fixée : le chat lit l'état des dépôts (`git_status`, `git_log`, `git_diff`…) sans passer par le shell.
@@ -30,18 +30,18 @@ Il apporte trois skills au chat :
 
 Les serveurs donnent au chat **les pleins outils de Claude Code sur votre machine**, et Git sur tous vos dépôts. Concrètement, le chat peut lire, écrire et exécuter des commandes là où votre compte le peut.
 
-**Les serveurs eux-mêmes n'appliquent aucune règle d'autorisation.** Testé avec Claude Code 2.1.347 : `claude mcp serve` exécute Write, PowerShell et Bash quels que soient le mode de permission (`auto`, `default`, `dontAsk`), les options `--allowedTools` et `--disallowedTools`, l'option `--settings` (règles `deny` ou `ask`) et un fichier `.claude/settings.json` dans son dossier ; la liste des outils qu'il annonce ne change pas non plus. `src/.mcp.json` ne porte donc aucun mode de permission : il ne verrouillerait rien. `mcp-server-git` est lancé sans `--repository`, pour couvrir tous les dépôts : il accepte n'importe quel chemin de dépôt.
+**Les serveurs eux-mêmes n'appliquent aucune règle d'autorisation.** Testé avec Claude Code 2.1.347 : `claude mcp serve` exécute Write, PowerShell et Bash quels que soient le mode de permission (`auto`, `default`, `dontAsk`), les options `--allowedTools` et `--disallowedTools`, l'option `--settings` (règles `deny` ou `ask`) et un fichier `.claude/settings.json` dans son dossier ; la liste des outils qu'il annonce ne change pas non plus. [`src/.mcp.json`](src/.mcp.json) ne porte donc aucun mode de permission : il ne verrouillerait rien. `mcp-server-git` est lancé sans `--repository`, pour couvrir tous les dépôts : il accepte n'importe quel chemin de dépôt.
 
 **Le seul verrou technique est côté application** : la page Autorisations du plug-in (partie suivante). Avec le réglage conseillé, toute écriture, toute commande et tout message à une session attend votre approbation. Les skills imposent en plus de vous lire chaque message avant envoi ; sans ce réglage, cette relecture reste une règle de conduite. N'installez ce plug-in que sur une machine et un compte où vous acceptez cela, et ne branchez pas ces serveurs à un autre client qui n'aurait pas de tel réglage.
 
-**Version de `mcp-server-git`** : elle est fixée dans `src/.mcp.json` (`mcp-server-git==2026.12.11`), pour ne pas prendre sans contrôle une nouvelle version téléchargée depuis PyPI. Failles connues de ce serveur, toutes corrigées avant la version fixée :
+**Version de `mcp-server-git`** : elle est fixée dans [`src/.mcp.json`](src/.mcp.json) (`mcp-server-git==2026.12.11`), pour ne pas prendre sans contrôle une nouvelle version téléchargée depuis PyPI. Failles connues de ce serveur, toutes corrigées avant la version fixée :
 
 - CVE-2025-68143 : traversée de chemin dans `git_init`, corrigée en 2025.9.25 ; l'outil a été retiré depuis.
 - CVE-2025-68144 : injection d'arguments dans `git_diff` et `git_checkout`, corrigée en 2025.12.18.
 - CVE-2025-68145 : traversée de chemin malgré `--repository`, corrigée en 2025.12.18.
 - CVE-2026-27735 : traversée de chemin dans `git_add`, corrigée en 2026.1.14.
 
-La version fixée, 2026.12.11, est postérieure à tous ces correctifs. Vérifié sur celle-ci : `git_diff` refuse une cible qui commence par `-`. Changer de version est une modification de `src/`, donc une nouvelle version du plug-in.
+La version fixée, 2026.12.11, est postérieure à tous ces correctifs. Vérifié sur celle-ci : `git_diff` refuse une cible qui commence par `-`. Changer de version est une modification de [`src/`](src/), donc une nouvelle version du plug-in.
 
 ## Autorisations
 
@@ -88,21 +88,26 @@ Limites à connaître :
 
 ## Installation
 
-1. Fabriquer le zip : `./scripts/build-zip.ps1` (produit `dist/claude-code-serveur-<version>.zip`).
+1. Télécharger le dernier zip : [claude-code-serveur.zip](https://github.com/SamirZebbouche/claude-code-serveur/releases/latest/download/claude-code-serveur.zip). Rien à construire : la CI le publie dans une release GitHub à chaque changement de version sur `main`, après le contrôle des données personnelles.
 2. Importer ce zip comme plug-in dans votre application Claude.
-3. Dans une conversation, écrire `connect` : le chat charge les outils et liste vos sessions ouvertes.
+3. Régler les autorisations du plug-in (partie « Autorisations »).
+4. Dans une conversation, écrire `connect` : le chat charge les outils et liste vos sessions ouvertes.
+
+Pour les contributeurs, fabriquer le zip en local depuis une copie du dépôt : `./scripts/build-zip.ps1` (produit `dist/claude-code-serveur-<version>.zip`), puis l'importer de la même façon.
 
 ## Structure du dépôt
 
-- `src/` : le plug-in (c'est son contenu qui est zippé) : `.mcp.json`, `.claude-plugin/plugin.json`, `skills/`.
-- `scripts/build-zip.ps1` : fabrique le zip.
-- `scripts/check-no-personal.ps1` : vérifie qu'aucune donnée personnelle (chemin de profil, e-mail, jeton, adresse IP, mots d'une liste locale) n'est suivie par git. Lancé par la CI.
-- `CLAUDE.md` : règles de travail sur ce dépôt.
+- [`src/`](src/) : le plug-in (c'est son contenu qui est zippé) : [`.mcp.json`](src/.mcp.json), [`.claude-plugin/plugin.json`](src/.claude-plugin/plugin.json), [`skills/`](src/skills/).
+- [`scripts/build-zip.ps1`](scripts/build-zip.ps1) : fabrique le zip.
+- [`scripts/check-no-personal.ps1`](scripts/check-no-personal.ps1) : vérifie qu'aucune donnée personnelle (chemin de profil, e-mail, jeton, adresse IP, mots d'une liste locale) n'est suivie par git. Lancé par la CI.
+- [`CLAUDE.md`](CLAUDE.md) : règles de travail sur ce dépôt.
 
 ## Contribuer
 
-Avant toute proposition : lancer `./scripts/check-no-personal.ps1` puis `./scripts/build-zip.ps1`, qui doivent finir sans erreur (la CI rejoue les deux). Toute modification de `src/` change la version dans `src/.claude-plugin/plugin.json`.
+Avant toute proposition : lancer `./scripts/check-no-personal.ps1` puis `./scripts/build-zip.ps1`, qui doivent finir sans erreur (la CI rejoue les deux). Toute modification de [`src/`](src/) change la version dans [`src/.claude-plugin/plugin.json`](src/.claude-plugin/plugin.json).
+
+`main` est protégée : tout passe par une pull request, fusionnée en « squash and merge », avec la vérification `verifier` au vert. Après chaque push sur `main`, la CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), job `publier`) relance le contrôle des données personnelles, puis crée la release `v<version>` avec le zip en asset `claude-code-serveur.zip` (et `claude-code-serveur-<version>.zip`). Si la release de cette version existe déjà, elle ne publie rien : pour publier un nouveau zip, changer la version.
 
 ## Licence
 
-MIT, voir le fichier `LICENSE`.
+MIT, voir le fichier [LICENSE](LICENSE).
