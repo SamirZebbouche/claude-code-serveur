@@ -88,9 +88,12 @@ Limites à connaître :
 
 ## Installation
 
-1. Fabriquer le zip : `./scripts/build-zip.ps1` (produit `dist/claude-code-serveur-<version>.zip`).
+1. Télécharger le dernier zip : [claude-code-serveur.zip](https://github.com/SamirZebbouche/claude-code-serveur/releases/latest/download/claude-code-serveur.zip). Rien à construire : la CI le publie dans une release GitHub à chaque changement de version sur `main`, après le contrôle des données personnelles.
 2. Importer ce zip comme plug-in dans votre application Claude.
-3. Dans une conversation, écrire `connect` : le chat charge les outils et liste vos sessions ouvertes.
+3. Régler les autorisations du plug-in (partie « Autorisations »).
+4. Dans une conversation, écrire `connect` : le chat charge les outils et liste vos sessions ouvertes.
+
+Pour les contributeurs, fabriquer le zip en local depuis une copie du dépôt : `./scripts/build-zip.ps1` (produit `dist/claude-code-serveur-<version>.zip`), puis l'importer de la même façon.
 
 ## Structure du dépôt
 
@@ -102,6 +105,8 @@ Limites à connaître :
 ## Contribuer
 
 Avant toute proposition : lancer `./scripts/check-no-personal.ps1` puis `./scripts/build-zip.ps1`, qui doivent finir sans erreur (la CI rejoue les deux). Toute modification de `src/` change la version dans `src/.claude-plugin/plugin.json`.
+
+`main` est protégée : tout passe par une pull request, fusionnée en « squash and merge », avec la vérification `verifier` au vert. Après chaque push sur `main`, la CI (`.github/workflows/ci.yml`, job `publier`) relance le contrôle des données personnelles, puis crée la release `v<version>` avec le zip en asset `claude-code-serveur.zip` (et `claude-code-serveur-<version>.zip`). Si la release de cette version existe déjà, elle ne publie rien : pour publier un nouveau zip, changer la version.
 
 ## Licence
 
