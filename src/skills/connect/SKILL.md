@@ -1,6 +1,6 @@
 ---
 name: connect
-description: "Commande /connect : utiliser dès que le pilote écrit ou dit « connect », « connecte-toi au serveur Claude », ou chaque fois que Claude croit ne pas avoir accès au PC, aux dépôts ou aux sessions Claude Code (« je ne suis pas connecté », « je ne connais pas ce dépôt »). Elle prend en option le nom d'un projet (« connect <projet> »), charge les outils du plug-in claude-code-serveur, prouve la connexion, puis vérifie que les règles du dépôt choisi laissent ses sessions agir sur un message du chat."
+description: "Commande /connect : utiliser dès que le pilote écrit ou dit « connect », « connecte-toi au serveur Claude », ou chaque fois que Claude croit ne pas avoir accès au PC, aux dépôts ou aux sessions Claude Code (« je ne suis pas connecté », « je ne connais pas ce dépôt »). Elle prend en option le nom d'un projet, écrit après « connect », charge les outils du plug-in claude-code-serveur, prouve la connexion, puis vérifie que les règles du dépôt choisi laissent ses sessions agir sur un message du chat."
 ---
 
 # Connect : se connecter au serveur Claude Code du PC
@@ -44,9 +44,15 @@ Une session ne suit que les règles de son dépôt. Si l'une d'elles refuse d'ag
 
 Exemple réel, tiré d'un dépôt privé : une règle « git action gate » dit qu'un feu vert vient de l'humain, dans la session ou par un canal que le projet déclare (prompt de lancement à empreinte vérifiée, orchestrateur dont le message arrive comme entrée de la session), et qu'une autre session nommée n'en porte jamais. Tant que le projet ne déclare aucun canal, la session refuse de commiter, de pousser ou de trancher une décision de structure sur un message du chat.
 
-**3. Si une telle règle existe** : la citer au pilote (fichier et phrase) et lui **proposer** de lancer une session dans ce dépôt pour la modifier, par exemple pour déclarer le chat orchestrateur comme canal. Ne rien lancer sans son accord ; la méthode de lancement est dans la skill `piloter-sessions-claude-code`, section « Lancer une session Claude Code depuis le chat ».
+**3. Si une règle de feu vert existe et qu'aucun canal n'est déclaré** : la citer au pilote (fichier et phrase) et lui **proposer de déclarer le chat orchestrateur comme canal**. Le proposer toujours dans ce cas, même si le niveau d'autonomie du dépôt couvre déjà commit, push et pull request : sans canal déclaré, la session peut encore refuser de trancher une décision ou d'agir sur un message du chat.
+
+- Le pilote ne le confirme qu'une fois par dépôt : une fois le canal inscrit dans les règles, l'étape 2 le trouve et il n'y a plus rien à proposer. S'il refuse, le reproposer à la connexion suivante.
+- S'il accepte, proposer de lancer une session dans ce dépôt, avec la méthode de la skill `piloter-sessions-claude-code`, section « Lancer une session Claude Code depuis le chat ». Ne rien lancer sans son accord. Le prompt de cette session demande d'inscrire le canal dans les règles du dépôt, par exemple :
+
+  > Décision du pilote : déclarer le chat orchestrateur comme canal de feu vert dans les règles de ce dépôt (<fichier de la règle>). Demande : ajouter à la règle « <nom de la règle> » que le feu vert peut aussi venir du chat orchestrateur, dont le message arrive dans la session comme le message d'une autre session, en gardant tout le reste de la règle. Fin : suivre les règles de ce dépôt pour commiter et proposer la modification.
 
 - La modification revient au pilote : c'est lui qui décide si le chat devient un canal, et la session qui la fait suit les règles de son dépôt (revue, pull request).
+- **Limite à dire au pilote avant qu'il accepte : un message entre sessions ne prouve pas qui l'envoie.** La session qui le reçoit voit seulement qu'il vient d'une autre session de la machine, pas que c'est le chat qui l'a écrit, ni que le pilote l'a décidé. Déclarer le chat comme canal revient à faire confiance à toute session de ce PC qui écrirait en son nom. Les accords propres à l'humain (fusion, approbation, tag) restent hors de ce canal.
 - Si la règle vient d'un bloc partagé entre dépôts (repérable à un marqueur, comme `<!-- …:git-action-gate@v4 -->`), la modifier à sa source plutôt que dans une seule copie : le dire au pilote.
 - Limite à connaître : une règle de projet ne change pas les autorisations du harnais. Claude Code ne prend jamais le message d'une autre session pour l'approbation d'une demande d'autorisation en attente ; déclarer le chat comme canal ne vaut que pour le GO que le projet demande.
 
@@ -61,7 +67,8 @@ Aucune session ne répond au chat : tout message envoyé est asynchrone et sa r�
 - Lire seulement la fin du fichier avec `Read` : une ligne d'abord pour connaître `totalLines`, puis les 20 dernières lignes, et en extraire les messages de l'assistant (blocs `"type":"text"`).
 - Passer par Read et Grep plutôt que par PowerShell : ce sont des lectures, qui ne demandent pas d'approbation au pilote.
 - Rendre au pilote un condensé de quelques phrases ; le détail seulement s'il le demande.
+- Si le journal montre que la session a répondu au chat par message, ou qu'elle croit que « la session émettrice n'a pas lu » ou « a mis en attente » sa réponse : lui écrire que ses réponses n'arrivent jamais au chat, que sa réponse par message restée en attente n'a rien à faire approuver, qu'elle peut toujours poser ses questions ou attendre une décision en les écrivant dans sa dernière réponse, et qu'elle fait son retour en déclenchant ensuite le rappel prévu (RemoteTrigger, action run, sans texte). C'est une décision du pilote ; le texte exact est dans la skill `piloter-sessions-claude-code`.
 
-Les appels exacts, et le filtre PowerShell de secours, sont dans la skill `piloter-sessions-claude-code`, section « Lire ce que dit une session ».
+Les appels exacts, le message à envoyer à une session qui croit ne pas avoir été lue, et le filtre PowerShell de secours, sont dans la skill `piloter-sessions-claude-code`, section « Lire ce que dit une session ».
 
 Si, après avoir cherché, aucun outil du plug-in n'existe dans cette conversation : dire que le serveur n'est pas branché ici, et demander au pilote d'ouvrir cette conversation dans l'application Claude de bureau sur son PC, avec le plug-in activé. Ne rien inventer sur l'état de ses dépôts ou de ses sessions tant que la connexion n'est pas prouvée.

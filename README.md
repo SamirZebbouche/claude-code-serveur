@@ -45,17 +45,32 @@ La version fixée, 2026.12.11, est postérieure à tous ces correctifs. Vérifi�
 
 ## Autorisations
 
-Dans l'application Claude, la page Autorisations du plug-in règle chaque outil des deux serveurs. Réglage conseillé :
+Dans l'application Claude, la page Autorisations du plug-in règle chaque outil des deux serveurs, rangés en deux sections : « Outils en lecture seule » et « Outils d'écriture/suppression ». La section dépend de ce que l'outil déclare lui-même : l'annotation MCP `readOnlyHint`. Sans cette annotation, l'outil est tenu pour un outil d'écriture (c'est la valeur par défaut de MCP).
 
-| Outils | Réglage | Pourquoi |
-|---|---|---|
-| `ListAgents`, `Read`, `Glob`, `Grep` | Toujours autoriser | Lecture seule : lister les sessions, lire un fichier, chercher dans des fichiers. Les skills lisent les journaux de session avec Read et Grep pour ne pas vous solliciter. |
-| Git, lecture : `git_status`, `git_log`, `git_diff`, `git_diff_unstaged`, `git_diff_staged`, `git_show`, `git_branch`, `git_remote` | Toujours autoriser | Lecture seule (le serveur les annonce comme telles). Les skills regardent les dépôts avec eux plutôt qu'avec `git` par PowerShell. |
-| `SendMessage` | Approbation requise | Écrit à une session, qui agira. Vous voyez le message avant qu'il parte. |
-| `Write`, `Edit` | Approbation requise | Modifient des fichiers. |
-| Git, écriture : `git_add`, `git_commit`, `git_reset`, `git_checkout`, `git_create_branch`, `git_merge` | Approbation requise | Modifient un dépôt (`git_reset`, `git_checkout` et `git_merge` peuvent écraser du travail). |
-| `PowerShell`, `Bash` | Toujours demander : ne jamais répondre « toujours autoriser » | Exécutent n'importe quelle commande. |
-| Tous les autres (`Agent`, `Workflow`, `NotebookEdit`, `RemoteTrigger`, `CronCreate`, `WebFetch`…) | Approbation requise, ou bloqué | Les skills ne s'en servent pas. |
+Relevé sur les versions fixées ou testées (Claude Code 2.1.348, `mcp-server-git` 2026.12.11) :
+
+- **Le serveur Git** déclare `readOnlyHint` sur ses 14 outils : 8 en lecture seule, 6 en écriture. Il déclare aussi `destructiveHint` sur `git_reset`, `git_checkout` et `git_merge`.
+- **`claude mcp serve` ne déclare aucune annotation**, pour aucun de ses 28 outils, même pour Read, Glob, Grep et ListAgents qui ne font que lire. Ils arrivent donc tous dans « Outils d'écriture/suppression ». Les régler quand même selon ce qu'ils font : le tableau ci-dessous l'indique.
+
+### Outils en lecture seule
+
+| Outils | Serveur | Réglage conseillé | Pourquoi |
+|---|---|---|---|
+| `git_status`, `git_log`, `git_diff`, `git_diff_unstaged`, `git_diff_staged`, `git_show`, `git_branch`, `git_remote` | git | Toujours autoriser | Lisent l'état et l'historique d'un dépôt. Les skills regardent les dépôts avec eux plutôt qu'avec `git` par PowerShell. |
+
+### Outils d'écriture/suppression
+
+| Outils | Serveur | Réglage conseillé | Pourquoi |
+|---|---|---|---|
+| `ListAgents`, `Read`, `Glob`, `Grep` | claude-code | Toujours autoriser | En réalité en lecture seule (pas d'annotation) : lister les sessions, lire un fichier, chercher dans des fichiers. Les skills lisent les journaux de session avec Read et Grep pour ne pas vous solliciter. |
+| `SendMessage` | claude-code | Approbation requise | Écrit à une session, qui agira. Vous voyez le message avant qu'il parte. |
+| `Write`, `Edit` | claude-code | Approbation requise | Modifient des fichiers. |
+| `PowerShell`, `Bash` | claude-code | Toujours demander : ne jamais répondre « toujours autoriser » | Exécutent n'importe quelle commande. |
+| `git_add`, `git_commit`, `git_create_branch` | git | Approbation requise | Modifient un dépôt. |
+| `git_reset`, `git_checkout`, `git_merge` | git | Approbation requise | Peuvent écraser du travail (annoncés destructeurs par le serveur). |
+| `Agent`, `Workflow`, `NotebookEdit`, `WebFetch`, `WebSearch`, `Skill`, `ToolSearch`, `EnterWorktree`, `ExitWorktree`, `CronCreate`, `CronDelete`, `CronList`, `ScheduleWakeup`, `Monitor`, `McpTaskCheck`, `TaskStop`, `PushNotification`, `ReportFindings`, `DesignSync` | claude-code | Approbation requise, ou bloqué | Les skills ne s'en servent pas. |
+
+La liste des outils de `claude mcp serve` change avec les versions de Claude Code (en 2.1.347 il y avait aussi `RemoteTrigger`) : un outil nouveau qui n'est pas dans ce tableau se règle en approbation requise.
 
 Limites à connaître :
 

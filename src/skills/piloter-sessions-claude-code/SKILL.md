@@ -72,6 +72,14 @@ Get-Content $fichier -Tail 80 | ForEach-Object {
 - Rendre un **condensé** de ce que la session a dit, en quelques phrases. Donner le détail seulement si le pilote le demande : retourner alors dans le journal le chercher.
 - Si le journal n'a pas bougé depuis l'envoi d'un message, dire seulement qu'il n'a pas bougé. Ne pas conclure que le message est perdu ni qu'il est ignoré.
 
+**Une session qui croit que le chat n'a pas lu sa réponse.** Si le journal montre que la session a répondu au chat par message (SendMessage), ou qu'elle écrit que « la session émettrice n'a pas lu » ou « a mis en attente » sa réponse, lui écrire, par SendMessage et au nom du chat :
+
+> Tes réponses par message n'arrivent jamais au chat : elles partent vers le serveur, qui n'a pas de conversation. Ta réponse par message restée en attente n'a donc rien à faire approuver de ce côté. Tu peux toujours poser des questions ou attendre une décision : écris-les dans ta dernière réponse, le chat lira la fin de ton journal. Puis déclenche le rappel prévu dans ton prompt avec RemoteTrigger (action run, ce trigger_id), sans texte.
+
+- C'est une conduite décidée par le pilote, avec ce texte : elle peut partir sans relecture orale, mais le dire ensuite au pilote. Si SendMessage est réglé en approbation requise, l'application demande quand même de valider l'envoi.
+- Mettre le vrai `trigger_id` dans le message (section « Le rappel qui réveille le chat »). Si aucun rappel n'a été prévu pour cette session, remplacer la dernière phrase par : « Aucun rappel n'est prévu : le pilote fera lire ton journal. »
+- « Rien à faire approuver » ne vise que la réponse par message restée en attente : la session garde le droit de poser des questions et d'attendre une décision, par sa dernière réponse.
+
 ## Règles de conduite
 
 - **Avant d'envoyer un message à une session : le lire au pilote, et n'envoyer qu'après son accord oral.** Une consigne que le pilote dicte mot pour mot peut partir sans relecture : le lui dire ensuite. Si SendMessage est réglé en approbation requise, l'application demande en plus au pilote de valider l'envoi : c'est le verrou technique de cette règle.
